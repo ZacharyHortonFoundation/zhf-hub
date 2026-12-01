@@ -3,6 +3,8 @@ import Link from "next/link";
 import { checkPassword, getStaff, startStaffSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Logo } from "@/components/logo";
+import { EmbedNeedsSignIn } from "@/components/admin/embed-bridge";
+import { driveOrigins } from "@/lib/embed";
 import { Field, Input, Notice } from "@/components/ui";
 import { SubmitButton } from "@/components/client-ui";
 import { str } from "@/lib/utils";
@@ -31,6 +33,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await getStaff()) redirect("/admin");
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
+      <EmbedNeedsSignIn origins={driveOrigins()} next={sp.next ?? "/admin"} />
       <div className="relative hidden overflow-hidden bg-brand-800 lg:block">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(114,147,178,.55),transparent_55%),radial-gradient(circle_at_80%_80%,rgba(245,184,63,.25),transparent_50%)]" />
         <div className="relative flex h-full flex-col justify-between p-12 text-white">

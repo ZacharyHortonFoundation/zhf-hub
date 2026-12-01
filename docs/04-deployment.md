@@ -206,6 +206,24 @@ Only on cutover day (see `03-migration-plan.md`):
 | Privacy policy link on forms | Admin → Settings → Organization → *Privacy policy URL* |
 | Rotate a secret | Change it in Vercel → redeploy (changing `AUTH_SECRET` signs everyone out) |
 
+## 9. Impact Hub — ZHF Hub inside the Drive dashboard
+
+The Drive dashboard (drive.zacharyhortonfoundation.org) has an **Impact Hub** tab that shows ZHF Hub's
+staff console inside the Drive page, with the Drive's menu on the left and no second login. The Drive's
+side of this lives in the Drive project (`IMPACT-HUB.md` there); ZHF Hub's side:
+
+- `DRIVE_ORIGIN` — the Drive's address. Only it may show ZHF Hub in a frame (`frame-ancestors`); without
+  it ZHF Hub keeps refusing to be framed. Built in at deploy time, so **redeploy** after changing it.
+- `DRIVE_SSO_SECRET` — shared with the Drive's `IMPACT_HUB_SSO_SECRET`; make it with
+  `scripts/impact-hub-secret.ps1` (clipboard only, never shown).
+- `/api/sso/drive` accepts the Drive's one-minute, one-time sign-in token and matches the person by
+  email. Existing accounts keep their role; new ones are created as **Admin** (Drive admins) or
+  **Staff**. Turned-off accounts are refused. Manage roles in Admin → Settings → Staff accounts.
+- Inside the frame the console hides its own menu (decided by each page in the browser, so the console
+  opened on its own in another tab is unaffected) and keeps the Drive's address bar in step.
+- **Needs a zacharyhortonfoundation.org address** (e.g. `hub.zacharyhortonfoundation.org` → Vercel):
+  browsers block the sign-in cookie inside a frame from another site such as `zhf-hub.vercel.app`.
+
 ---
 
 ## Alternative: Microsoft Azure

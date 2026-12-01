@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AdminSidebar } from "@/components/admin/sidebar";
+import { EmbedBridge } from "@/components/admin/embed-bridge";
 import { FlashToast } from "@/components/client-ui";
 import { endStaffSession, requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { EMBED_HIDE_MENU_SCRIPT, driveOrigins } from "@/lib/embed";
 import { paymentsMode } from "@/lib/payments";
 
 export const metadata = { title: { default: "ZHF Hub", template: "%s · ZHF Hub" } };
@@ -24,8 +26,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="min-h-screen bg-[#f6f7f9]">
-      <AdminSidebar user={{ name: staff.name, role: staff.role }} counts={{ applications, hours }} logoutAction={logout} />
-      <div className="lg:pl-64">
+      {/* Inside the Drive's "Impact Hub" tab the Drive's menu is used: hide ours before it is drawn. */}
+      <script dangerouslySetInnerHTML={{ __html: EMBED_HIDE_MENU_SCRIPT }} />
+      <div data-admin-sidebar className="contents">
+        <AdminSidebar user={{ name: staff.name, role: staff.role }} counts={{ applications, hours }} logoutAction={logout} />
+      </div>
+      <Suspense>
+        <EmbedBridge origins={driveOrigins()} />
+      </Suspense>
+      <div data-admin-main className="lg:pl-64">
         {mode !== "live" && (
           <div className="no-print border-b border-amber-200 bg-amber-50 px-6 py-1.5 text-center text-xs text-amber-900">
             {mode === "demo"

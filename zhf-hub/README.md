@@ -71,6 +71,8 @@ event reminders (7 days / 1 day), shift reminders (3 days / 1 day) and the follo
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | for live payments | Use the ZHF-owned Stripe account |
 | `RESEND_API_KEY`, `EMAIL_FROM` | for live email | Verify the sending domain (SPF/DKIM) in Resend |
 | `CRON_SECRET` | for reminders | Any long random string |
+| `DRIVE_ORIGIN` | for Impact Hub | The Drive dashboard's address (`https://drive.zacharyhortonfoundation.org`); only it may show ZHF Hub in a frame |
+| `DRIVE_SSO_SECRET` | for Impact Hub | 32+ characters, same value as the Drive's `IMPACT_HUB_SSO_SECRET` (`scripts/impact-hub-secret.ps1`) |
 | `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` | only for `db:init` | Creates the first administrator |
 
 ---
