@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { buildDonationWhere, type DonationFilter } from "@/lib/queries";
 import { Badge, Card, EmptyState, Input, LinkButton, PageHeader, Pagination, StatusBadge, Table, TD, TH, THead, TR } from "@/components/ui";
-import { AutoSubmitSelect } from "@/components/client-ui";
+import { AutoSubmitSelect, MobileFilters } from "@/components/client-ui";
 import { METHOD_LABEL, PAYMENT_METHODS } from "@/lib/constants";
 import { fmtDate, fullName, money } from "@/lib/utils";
 
@@ -66,6 +66,7 @@ export default async function Donations({ searchParams }: { searchParams: Promis
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
             <Input name="q" defaultValue={sp.q} placeholder="Donor, email, receipt # or check #" className="pl-9" />
           </div>
+          <MobileFilters active={[sp.range, sp.campaign, sp.fund, sp.method, sp.status].filter(Boolean).length}>
           <AutoSubmitSelect name="range" defaultValue={sp.range ?? ""}>
             <option value="">All time</option>
             <option value="today">Today</option>
@@ -104,6 +105,7 @@ export default async function Donations({ searchParams }: { searchParams: Promis
             <option value="FAILED">Failed</option>
             <option value="REFUNDED">Refunded</option>
           </AutoSubmitSelect>
+          </MobileFilters>
         </form>
 
         {rows.length ? (
@@ -115,8 +117,8 @@ export default async function Donations({ searchParams }: { searchParams: Promis
                 <TH className="text-right">Amount</TH>
                 <TH className="hidden lg:table-cell">Campaign</TH>
                 <TH className="hidden md:table-cell">Method</TH>
-                <TH>Date</TH>
-                <TH>Status</TH>
+                <TH className="hidden sm:table-cell">Date</TH>
+                <TH className="hidden sm:table-cell">Status</TH>
               </tr>
             </THead>
             <tbody>
@@ -133,10 +135,17 @@ export default async function Donations({ searchParams }: { searchParams: Promis
                     </Link>
                     {d.anonymous ? <Badge className="ml-1.5">Anon</Badge> : null}
                     {d.dedicationName ? <span className="block text-xs text-slate-400">{d.dedicationType === "MEMORY" ? "In memory of" : "In honor of"} {d.dedicationName}</span> : null}
+                    <span className="block whitespace-nowrap text-xs text-slate-400 sm:hidden">{fmtDate(d.receivedAt)}</span>
                   </TD>
                   <TD className="text-right font-semibold text-slate-900">
                     {money(d.amountCents)}
                     {d.frequency !== "ONE_TIME" ? <Repeat className="ml-1 inline size-3.5 text-brand-400" /> : null}
+                    {d.status !== "SUCCEEDED" || d.isTest ? (
+                      <span className="mt-1 flex justify-end gap-1 font-normal sm:hidden">
+                        {d.status !== "SUCCEEDED" ? <StatusBadge status={d.status} /> : null}
+                        {d.isTest ? <Badge>Test</Badge> : null}
+                      </span>
+                    ) : null}
                   </TD>
                   <TD className="hidden max-w-[220px] truncate lg:table-cell">
                     {d.campaign?.name ?? "—"}
@@ -147,8 +156,8 @@ export default async function Donations({ searchParams }: { searchParams: Promis
                     {d.checkNumber ? ` #${d.checkNumber}` : ""}
                     {d.source === "EVENT" ? <span className="block text-xs">Event add-on</span> : null}
                   </TD>
-                  <TD className="whitespace-nowrap text-slate-500">{fmtDate(d.receivedAt)}</TD>
-                  <TD>
+                  <TD className="hidden whitespace-nowrap text-slate-500 sm:table-cell">{fmtDate(d.receivedAt)}</TD>
+                  <TD className="hidden sm:table-cell">
                     <StatusBadge status={d.status} />
                     {d.isTest ? <Badge className="ml-1">Test</Badge> : null}
                   </TD>

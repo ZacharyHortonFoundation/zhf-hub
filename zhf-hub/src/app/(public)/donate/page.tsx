@@ -35,14 +35,14 @@ export default async function DonatePage({ searchParams }: { searchParams: Promi
     <div>
       <section className="relative overflow-hidden bg-brand-800">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_10%_0%,rgba(114,147,178,.6),transparent_55%),radial-gradient(circle_at_100%_100%,rgba(245,184,63,.18),transparent_45%)]" />
-      <div className="relative mx-auto grid max-w-6xl gap-10 px-4 pb-14 pt-12 sm:px-6 lg:grid-cols-[1fr_1.35fr] lg:pt-16">
+      <div className="relative mx-auto grid max-w-6xl gap-6 px-4 pb-10 pt-7 sm:gap-10 sm:px-6 sm:pb-14 sm:pt-12 lg:grid-cols-[1fr_1.35fr] lg:pt-16">
         <div className="text-white lg:pt-4">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-200">Donate</p>
-          <h1 className="mt-3 text-4xl font-semibold leading-tight">{settings.donateHeadline}</h1>
-          <p className="mt-4 text-lg leading-relaxed text-brand-100">{settings.donateIntro}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-200 sm:text-sm">Donate</p>
+          <h1 className="mt-2 text-3xl font-semibold leading-tight sm:mt-3 sm:text-4xl">{settings.donateHeadline}</h1>
+          <p className="mt-3 text-base leading-relaxed text-brand-100 sm:mt-4 sm:text-lg">{settings.donateIntro}</p>
 
           {campaign?.goalCents ? (
-            <div className="mt-8 rounded-2xl bg-white/10 p-5 ring-1 ring-white/20">
+            <div className="mt-6 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 sm:mt-8 sm:p-5">
               <p className="text-sm font-medium">{campaign.name}</p>
               <p className="mt-2 text-2xl font-semibold">
                 {money(raised, { decimals: false })} <span className="text-base font-normal text-brand-200">of {money(campaign.goalCents, { decimals: false })}</span>

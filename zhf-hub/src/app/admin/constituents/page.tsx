@@ -5,7 +5,7 @@ import { buildContactWhere } from "@/lib/queries";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { Avatar, Badge, Card, EmptyState, Input, LinkButton, PageHeader, Pagination, Table, TD, TH, THead, TR } from "@/components/ui";
-import { AutoSubmitSelect } from "@/components/client-ui";
+import { AutoSubmitSelect, MobileFilters } from "@/components/client-ui";
 import { fmtDate, fullName, money } from "@/lib/utils";
 
 export const metadata = { title: "Constituents" };
@@ -77,6 +77,7 @@ export default async function Constituents({
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
             <Input name="q" defaultValue={sp.q} placeholder="Search name, email, phone or constituent #" className="pl-9" />
           </div>
+          <MobileFilters active={[sp.filter, sp.level, sp.tag, sp.sort].filter(Boolean).length}>
           <AutoSubmitSelect name="filter" defaultValue={sp.filter ?? ""} className="lg:w-64">
             {FILTERS.map((f) => (
               <option key={f.v} value={f.v}>
@@ -106,6 +107,7 @@ export default async function Constituents({
             <option value="recent">Sort: Last gift</option>
             <option value="newest">Sort: Newest</option>
           </AutoSubmitSelect>
+          </MobileFilters>
         </form>
 
         {rows.length ? (

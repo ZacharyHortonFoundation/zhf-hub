@@ -35,7 +35,7 @@ export default async function NewDonation({ searchParams }: { searchParams: Prom
         <Card>
           <CardBody className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <Checkbox name="sendReceipt" label="Email a receipt to the donor" defaultChecked />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <LinkButton href="/admin/donations" variant="ghost">
                 Cancel
               </LinkButton>

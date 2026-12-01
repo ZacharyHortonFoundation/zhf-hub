@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { format } from "date-fns";
-import { ArrowLeft, CalendarDays, CalendarPlus, Clock, Mail, MapPin, Navigation, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, CalendarPlus, Clock, Mail, MapPin, Navigation, Ticket, Users } from "lucide-react";
 import { db } from "@/lib/db";
 import { eventAvailability, eventLocation, googleCalendarUrl, mapsUrl, priceSummary, registrationState } from "@/lib/events";
 import { appUrl, paymentsMode } from "@/lib/payments";
@@ -77,6 +77,14 @@ export default async function EventDetailPage({
               {event.status === "CANCELED" ? <span className="ml-2 rounded-full bg-red-600 px-3 py-1 text-xs font-semibold">Canceled</span> : null}
               <h1 className="mt-3 text-3xl font-semibold leading-tight sm:text-4xl">{event.title}</h1>
               {event.summary ? <p className="mt-2 max-w-2xl text-brand-100">{event.summary}</p> : null}
+              {state.open && event.ticketTypes.length ? (
+                <a
+                  href="#register"
+                  className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-ink shadow-sm hover:bg-accent-600 lg:hidden"
+                >
+                  <Ticket className="size-4" /> Register now
+                </a>
+              ) : null}
             </div>
           </div>
         </div>
@@ -198,7 +206,7 @@ export default async function EventDetailPage({
         </div>
 
         {/* Registration */}
-        <aside className="lg:sticky lg:top-24 lg:self-start">
+        <aside id="register" className="scroll-mt-20 lg:sticky lg:top-24 lg:self-start">
           <Card className="overflow-hidden rounded-3xl border-sand shadow-lg">
             <div className="border-b border-slate-100 bg-brand-50/60 px-6 py-4">
               <p className="font-semibold text-slate-900">{state.open ? "Register" : "Registration"}</p>

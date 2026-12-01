@@ -298,19 +298,19 @@ export function Stat({
   href?: string;
 }) {
   const body = (
-    <Card className={cn("p-5", href && "transition hover:border-brand-200 hover:shadow-md")}>
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-slate-500">{label}</p>
-        {icon ? <span className="text-brand-500">{icon}</span> : null}
+    <Card className={cn("h-full p-4 sm:p-5", href && "transition hover:border-brand-200 hover:shadow-md")}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-xs font-medium leading-snug text-slate-500 sm:text-sm">{label}</p>
+        {icon ? <span className="hidden shrink-0 text-brand-500 sm:inline">{icon}</span> : null}
       </div>
-      <p className="mt-2 text-[26px] font-semibold tracking-tight text-slate-900">{value}</p>
-      <div className="mt-1 flex items-center gap-1.5 text-xs">
+      <p className="mt-1.5 text-xl font-semibold tracking-tight text-slate-900 sm:mt-2 sm:text-[26px]">{value}</p>
+      <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-snug sm:text-xs">
         {delta !== undefined ? <Delta value={delta} /> : null}
         {hint ? <span className="text-slate-500">{hint}</span> : null}
       </div>
     </Card>
   );
-  return href ? <Link href={href}>{body}</Link> : body;
+  return href ? <Link href={href} className="block h-full">{body}</Link> : body;
 }
 
 export function Delta({ value }: { value: number | null }) {
@@ -360,13 +360,13 @@ export function THead({ className, ...props }: ComponentProps<"thead">) {
   return <thead className={cn("border-b border-slate-100 bg-slate-50/60 text-xs uppercase tracking-wide text-slate-500", className)} {...props} />;
 }
 export function TH({ className, ...props }: ComponentProps<"th">) {
-  return <th className={cn("px-4 py-3 font-medium whitespace-nowrap", className)} {...props} />;
+  return <th className={cn("px-3 py-3 font-medium whitespace-nowrap sm:px-4", className)} {...props} />;
 }
 export function TR({ className, ...props }: ComponentProps<"tr">) {
   return <tr className={cn("border-b border-slate-100 last:border-0 hover:bg-slate-50/60", className)} {...props} />;
 }
 export function TD({ className, ...props }: ComponentProps<"td">) {
-  return <td className={cn("px-4 py-3 align-middle text-slate-700", className)} {...props} />;
+  return <td className={cn("px-3 py-3 align-middle text-slate-700 sm:px-4", className)} {...props} />;
 }
 
 /* ───────────────────────── Misc ───────────────────────── */

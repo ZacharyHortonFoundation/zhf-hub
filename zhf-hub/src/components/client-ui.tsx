@@ -3,7 +3,7 @@
 import { startTransition, useEffect, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, Loader2, X, AlertCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, Loader2, SlidersHorizontal, X, AlertCircle } from "lucide-react";
 import { buttonClass, type ButtonSize, type ButtonVariant } from "./ui";
 import { cn } from "@/lib/utils";
 
@@ -165,6 +165,32 @@ export function FlashToast() {
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * Filter dropdowns that fold behind a "Filters" button on phones, where they would otherwise fill the
+ * first screen. From 640px up they render in place, as items of the surrounding grid or flex row.
+ */
+export function MobileFilters({ active = 0, children }: { active?: number; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex h-11 w-full items-center justify-between rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm sm:hidden"
+      >
+        <span className="flex items-center gap-2">
+          <SlidersHorizontal className="size-4 text-slate-400" />
+          Filters
+          {active ? <span className="rounded-full bg-brand-700 px-1.5 text-xs font-semibold text-white">{active}</span> : null}
+        </span>
+        <ChevronDown className={cn("size-4 text-slate-400 transition", open && "rotate-180")} />
+      </button>
+      <div className={cn(open ? "contents" : "hidden", "sm:contents")}>{children}</div>
+    </>
   );
 }
 

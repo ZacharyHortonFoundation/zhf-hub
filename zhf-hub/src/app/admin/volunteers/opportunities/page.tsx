@@ -47,13 +47,13 @@ export default async function AdminOpportunities({ searchParams }: { searchParam
       />
 
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <div className="flex gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+        <div className="scroll-thin flex max-w-full gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
           {TABS.map((t) => (
             <Link
               key={t.value}
               href={`/admin/volunteers/opportunities?tab=${t.value}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}`}
               className={cn(
-                "flex items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium transition",
+                "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition sm:px-4 sm:py-1.5",
                 tab === t.value ? "bg-brand-700 text-white" : "text-slate-600 hover:bg-slate-100",
               )}
             >

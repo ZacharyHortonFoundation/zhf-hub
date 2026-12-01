@@ -55,13 +55,13 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
         breadcrumbs={[{ label: "Volunteers", href: "/admin/volunteers" }, { label: "Applications" }]}
       />
 
-      <div className="mb-5 flex gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:inline-flex">
+      <div className="scroll-thin mb-5 flex max-w-full gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:inline-flex">
         {TABS.map((t) => (
           <Link
             key={t.value}
             href={`/admin/volunteers/applications?status=${t.value}`}
             className={cn(
-              "flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium transition sm:flex-none",
+              "flex flex-1 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition sm:flex-none sm:px-4 sm:py-1.5",
               status === t.value ? "bg-brand-700 text-white" : "text-slate-600 hover:bg-slate-100",
             )}
           >

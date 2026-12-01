@@ -79,6 +79,14 @@ export default async function OpportunityDetail({ params }: { params: Promise<{ 
               {when.time ? <span className="flex items-center gap-2"><Clock className="size-4 text-brand-400" /> {when.time}</span> : null}
               <span className="flex items-center gap-2"><MapPin className="size-4 text-brand-400" /> {place.join(", ") || "TBA"}</span>
             </div>
+            {opp.shifts.length ? (
+              <a
+                href="#shifts"
+                className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-brand-700 px-5 text-sm font-semibold text-white shadow-sm hover:bg-brand-800 lg:hidden"
+              >
+                <CalendarDays className="size-4" /> See shifts & sign up
+              </a>
+            ) : null}
             {opp.imageUrl ? <img src={opp.imageUrl} alt="" className="mt-6 max-h-96 w-full rounded-2xl object-cover" /> : null}
             {opp.description ? (
               <div className="mt-6 border-t border-slate-100 pt-6">
@@ -101,7 +109,7 @@ export default async function OpportunityDetail({ params }: { params: Promise<{ 
           </div>
 
           {/* Shifts */}
-          <div id="shifts" className="mt-6 rounded-3xl border border-sand bg-white p-6 shadow-sm sm:p-8">
+          <div id="shifts" className="mt-6 scroll-mt-20 rounded-3xl border border-sand bg-white p-5 shadow-sm sm:p-8">
             <div className="flex items-end justify-between gap-4">
               <div>
                 <h2 className="text-lg font-semibold text-slate-900">Choose a shift</h2>

@@ -4,7 +4,7 @@ import { CalendarDays, LayoutGrid, List, Search } from "lucide-react";
 import { db } from "@/lib/db";
 import { MonthCalendar, type CalendarItem } from "@/components/month-calendar";
 import { OpportunityCard } from "@/components/volunteer/opportunity-card";
-import { AutoSubmitSelect } from "@/components/client-ui";
+import { AutoSubmitSelect, MobileFilters } from "@/components/client-ui";
 import { buttonClass } from "@/components/ui";
 import { shiftFilled, shiftsWithSpots, summarizeOpportunity } from "@/lib/volunteers";
 import { cn } from "@/lib/utils";
@@ -126,6 +126,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
             className="h-10 w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
           />
         </label>
+        <MobileFilters active={[sp.program, sp.skill, sp.setting].filter(Boolean).length}>
         <AutoSubmitSelect name="program" defaultValue={sp.program ?? ""} aria-label="Program">
           <option value="">All programs</option>
           {programs.map((p) => (
@@ -148,6 +149,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
           <option value="OUTDOOR">Outdoor</option>
           <option value="VIRTUAL">Virtual</option>
         </AutoSubmitSelect>
+        </MobileFilters>
         <button type="submit" className={buttonClass("primary", "md")}>
           Search
         </button>

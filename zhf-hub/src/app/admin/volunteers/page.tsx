@@ -4,7 +4,7 @@ import { Clock, Download, HandHeart, Settings2, UserPlus, Users } from "lucide-r
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { Avatar, Badge, Card, EmptyState, LinkButton, PageHeader, Pagination, Stat, StatusBadge, Table, TD, TH, THead, TR } from "@/components/ui";
-import { AutoSubmitSelect } from "@/components/client-ui";
+import { AutoSubmitSelect, MobileFilters } from "@/components/client-ui";
 import { HOLDS_SPOT, fmtHours, hoursSince, startOfYear } from "@/lib/volunteers";
 import { fmtDate, fullName, pct } from "@/lib/utils";
 
@@ -114,6 +114,7 @@ export default async function VolunteersPage({ searchParams }: { searchParams: P
             placeholder="Search name, email or phone…"
             className="h-10 min-w-56 flex-1 rounded-xl border border-slate-300 bg-white px-3.5 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
           />
+          <MobileFilters active={[sp.status, sp.skill, sp.program].filter(Boolean).length}>
           <AutoSubmitSelect name="status" defaultValue={sp.status ?? ""} aria-label="Status">
             <option value="">All statuses</option>
             <option value="APPROVED">Approved</option>
@@ -137,6 +138,7 @@ export default async function VolunteersPage({ searchParams }: { searchParams: P
               </option>
             ))}
           </AutoSubmitSelect>
+          </MobileFilters>
           {sp.q || sp.status || sp.skill || sp.program ? (
             <Link href="/admin/volunteers" className="text-sm text-brand-700 hover:underline">
               Clear

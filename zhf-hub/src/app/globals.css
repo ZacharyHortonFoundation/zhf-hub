@@ -32,6 +32,22 @@ body {
   color: var(--color-ink);
 }
 
+/* Phones: grid cells may shrink below their content (charts, long emails, wide tables) instead of
+   pushing the whole page wider than the screen. An explicit min-w-* utility still wins. */
+@layer base {
+  .grid > * { min-width: 0; }
+}
+
+/* Phones: 16px form fields, so iPhones don't zoom the page when a field is tapped. Unlayered on
+   purpose so it beats the text-sm utilities on inputs; from 640px up the design sizes apply. */
+@media (max-width: 639.98px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 /* Subtle focus ring that matches the brand */
 :focus-visible {
   outline: 2px solid var(--color-brand-500);

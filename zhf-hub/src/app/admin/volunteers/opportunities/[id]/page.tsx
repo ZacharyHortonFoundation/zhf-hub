@@ -128,7 +128,7 @@ export default async function AdminOpportunityDetail({ params, searchParams }: {
         </Card>
       </div>
 
-      <div className="mb-5 inline-flex gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+      <div className="scroll-thin mb-5 inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
         {[
           { v: "shifts", label: "Shifts & rosters", icon: <Users className="size-4" /> },
           { v: "details", label: "Edit details", icon: <Pencil className="size-4" /> },
@@ -136,7 +136,7 @@ export default async function AdminOpportunityDetail({ params, searchParams }: {
           <Link
             key={t.v}
             href={`/admin/volunteers/opportunities/${opp.id}${t.v === "details" ? "?tab=details" : ""}`}
-            className={cn("flex items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium", tab === t.v ? "bg-brand-700 text-white" : "text-slate-600 hover:bg-slate-100")}
+            className={cn("flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium sm:px-4 sm:py-1.5", tab === t.v ? "bg-brand-700 text-white" : "text-slate-600 hover:bg-slate-100")}
           >
             {t.icon} {t.label}
           </Link>

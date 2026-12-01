@@ -60,12 +60,12 @@ export default async function HoursPage({ searchParams }: { searchParams: Promis
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
         <div className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center gap-3">
-            <div className="flex gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+            <div className="scroll-thin flex max-w-full gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
               {TABS.map((t) => (
                 <Link
                   key={t.value}
                   href={`/admin/volunteers/hours?status=${t.value}`}
-                  className={cn("flex items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium", status === t.value ? "bg-brand-700 text-white" : "text-slate-600 hover:bg-slate-100")}
+                  className={cn("flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium sm:px-4 sm:py-1.5", status === t.value ? "bg-brand-700 text-white" : "text-slate-600 hover:bg-slate-100")}
                 >
                   {t.label}
                   <span className={cn("rounded-full px-1.5 text-xs", status === t.value ? "bg-white/20" : "bg-slate-100 text-slate-500")}>{count(t.value)}</span>

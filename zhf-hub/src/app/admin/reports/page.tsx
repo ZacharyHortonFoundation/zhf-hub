@@ -128,7 +128,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={`Total raised ${year}`} value={moneyCompact(total)} delta={delta(total, prevTotal)} hint={`vs. ${moneyCompact(prevTotal)} in ${year - 1}`} />
         <Stat label="Donors" value={donors.size} delta={delta(donors.size, prevDonors.size)} hint={`${newDonors} new this year`} />
         <Stat label="Donor retention" value={`${pct(retained, prevDonors.size)}%`} hint={`${retained} of ${prevDonors.size} ${year - 1} donors gave again`} />

@@ -80,7 +80,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label="Upcoming events" value={upcomingCount} icon={<CalendarDays className="size-5" />} hint="published" />
         <Stat label="Tickets sold · next 90 days" value={ticketsNext90} icon={<Ticket className="size-5" />} hint="attendees registered" />
         <Stat label="Event revenue this year" value={moneyCompact(revenueYTD._sum.totalCents ?? 0)} icon={<DollarSign className="size-5" />} hint="tickets, fees & add-on gifts" />

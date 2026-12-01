@@ -121,7 +121,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       ) : null}
 
       {/* KPI tiles — same measures AHA's dashboard showed */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
         <Stat label="Today's donations" value={money(sum(todayG))} delta={delta(sum(todayG), sum(yestG))} hint={`vs. yesterday ${money(sum(yestG))}`} icon={<Heart className="size-5" />} href="/admin/donations?range=today" />
         <Stat label="Yesterday's donations" value={money(sum(yestG))} delta={delta(sum(yestG), sum(dayBeforeG))} hint={`vs. previous day ${money(sum(dayBeforeG))}`} icon={<CalendarDays className="size-5" />} />
         <Stat label="This month" value={moneyCompact(sum(monthG))} delta={delta(sum(monthG), sum(lastMonthG))} hint={`vs. same point last month ${moneyCompact(sum(lastMonthG))}`} icon={<DollarSign className="size-5" />} href="/admin/donations?range=month" />
@@ -132,7 +132,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       {/* Work queue */}
       {(pendingApps || pendingHours || pastDue || tasks.length) > 0 ? (
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-2 sm:mt-6 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
           <QueueItem href="/admin/volunteers/applications" icon={<UserPlus className="size-4" />} label="Volunteer applications" count={pendingApps} />
           <QueueItem href="/admin/volunteers/hours" icon={<Clock className="size-4" />} label="Hours to approve" count={pendingHours} />
           <QueueItem href="/admin/recurring?status=PAST_DUE" icon={<AlertTriangle className="size-4" />} label="Past-due recurring gifts" count={pastDue} tone="red" />
