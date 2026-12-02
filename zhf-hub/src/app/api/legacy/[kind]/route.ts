@@ -11,7 +11,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
   const to = (path: string) => NextResponse.redirect(new URL(path, req.nextUrl.origin), 301);
 
   if (kind === "event") {
-    const ev = id ? await db.event.findUnique({ where: { legacyId: id }, select: { slug: true } }) : null;
+    const ev = id ? await db.event.findFirst({ where: { legacyId: id, visibility: "PUBLIC" }, select: { slug: true } }) : null;
     return to(ev ? `/events/${ev.slug}` : "/events");
   }
   if (kind === "opportunity") {

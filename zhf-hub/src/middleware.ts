@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { STAFF_COOKIE, VOLUNTEER_COOKIE, verifySession } from "@/lib/session";
+import { STAFF_COOKIE, VOLUNTEER_COOKIE, eventsScopeAllows, verifySession } from "@/lib/session";
 
 /**
  * Old AHA / Power Pages URLs (matched case-insensitively) → new pages, so links in past
@@ -43,6 +43,13 @@ export async function middleware(req: NextRequest) {
       const url = req.nextUrl.clone();
       url.pathname = "/login";
       url.search = `?next=${encodeURIComponent(pathname)}`;
+      return NextResponse.redirect(url);
+    }
+    // Events-only sessions (Drive Events tab) may only open the event and check-in screens.
+    if ((s as { scope?: string }).scope === "events" && !eventsScopeAllows(pathname)) {
+      const url = req.nextUrl.clone();
+      url.pathname = "/admin/events";
+      url.search = pathname === "/admin" ? "" : "?denied=1";
       return NextResponse.redirect(url);
     }
   }

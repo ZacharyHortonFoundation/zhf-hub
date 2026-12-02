@@ -1,9 +1,10 @@
+import { format } from "date-fns";
 import { db } from "./db";
 import { nextNumber } from "./counters";
 import { recomputeContactGiving } from "./rollups";
 import { sendTemplate } from "./email";
 import { appUrl } from "./payments";
-import { fmtRange, money } from "./utils";
+import { fmtEventWhen, money } from "./utils";
 
 /** How long an unpaid (PENDING) order holds its seats while the buyer is on Stripe Checkout. */
 export const PENDING_HOLD_MINUTES = 30;
@@ -88,7 +89,7 @@ export async function markOrderPaid(orderId: string, opts: { stripeSessionId?: s
       first_name: order.contact.firstName,
       last_name: order.contact.lastName,
       event_title: order.event.title,
-      event_date: fmtRange(order.event.startAt, order.event.endAt),
+      event_date: fmtEventWhen(order.event),
       event_location: eventLocation(order.event),
       order_number: order.number,
       ticket_count: order._count.attendees,
@@ -164,8 +165,9 @@ export function registrationState(
   return { open: true };
 }
 
-/** "Free" / "From $25" summary for cards. */
+/** "Free" / "From $25" summary for cards; "" for events without tickets (e.g. booths at partner events). */
 export function priceSummary(tickets: { priceCents: number; active: boolean }[]) {
+  if (!tickets.length) return "";
   const active = tickets.filter((t) => t.active);
   if (!active.length) return "Free";
   const paid = active.filter((t) => t.priceCents > 0).map((t) => t.priceCents);
@@ -175,13 +177,16 @@ export function priceSummary(tickets: { priceCents: number; active: boolean }[])
 }
 
 /** Google Calendar "add event" link. */
-export function googleCalendarUrl(e: { title: string; startAt: Date; endAt: Date | null; summary?: string | null; venueName?: string | null; address?: string | null; city?: string | null }, url?: string) {
+export function googleCalendarUrl(e: { title: string; startAt: Date; endAt: Date | null; allDay?: boolean; summary?: string | null; venueName?: string | null; address?: string | null; city?: string | null }, url?: string) {
   const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const end = e.endAt ?? new Date(e.startAt.getTime() + 2 * 36e5);
+  // All-day: date-only range, end exclusive (the day after the last day).
+  const day = (d: Date) => format(d, "yyyyMMdd");
+  const dates = e.allDay ? `${day(e.startAt)}/${day(new Date(end.getTime() + 864e5))}` : `${fmt(e.startAt)}/${fmt(end)}`;
   const params = new URLSearchParams({
     action: "TEMPLATE",
     text: e.title,
-    dates: `${fmt(e.startAt)}/${fmt(end)}`,
+    dates,
     details: [e.summary, url].filter(Boolean).join("\n\n"),
     location: eventLocation(e),
   });

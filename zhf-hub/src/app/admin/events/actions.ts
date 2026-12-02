@@ -6,6 +6,7 @@ import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { EVENT_CATEGORIES, EVENT_STATUS } from "@/lib/constants";
 import { markOrderPaid } from "@/lib/events";
+import { eventChange, notifyDriveEventChange } from "@/lib/drive-events";
 import { bool, optDate, optInt, optStr, slugify, str, toCents } from "@/lib/utils";
 
 const enc = encodeURIComponent;
@@ -32,12 +33,23 @@ function eventFields(fd: FormData) {
   const errors: string[] = [];
   if (!title) errors.push("Title is required");
   if (!startAt) errors.push("Start date & time is required");
-  const endAt = optDate(fd.get("endAt"));
+  let endAt = optDate(fd.get("endAt"));
+  const allDay = bool(fd.get("allDay"));
+  // All-day events are stored as whole days (local midnight → 11:59 PM of the last day).
+  if (allDay && startAt) {
+    startAt.setHours(0, 0, 0, 0);
+    if (endAt) endAt.setHours(23, 59, 0, 0);
+  }
   if (startAt && endAt && endAt < startAt) errors.push("End must be after start");
+  if (allDay && startAt && !endAt) endAt = new Date(startAt.getTime() + (23 * 60 + 59) * 60 * 1000);
+  const visibility = str(fd.get("visibility")) === "TEAM" ? "TEAM" : "PUBLIC";
   return {
     errors,
     data: {
       title,
+      visibility,
+      allDay,
+      externalUrl: optStr(fd.get("externalUrl")),
       summary: optStr(fd.get("summary")),
       description: optStr(fd.get("description")),
       imageUrl: optStr(fd.get("imageUrl")),
@@ -63,45 +75,54 @@ function eventFields(fd: FormData) {
 // ── Events ─────────────────────────────────────────────
 
 export async function createEvent(fd: FormData) {
-  await requireStaff();
+  await requireStaff(undefined, { events: true });
   const { errors, data } = eventFields(fd);
-  if (errors.length) redirect(`/admin/events/new?err=${enc(errors.join(". "))}`);
+  const team = data.visibility === "TEAM";
+  if (errors.length) redirect(`/admin/events/new?${team ? "kind=team&" : ""}err=${enc(errors.join(". "))}`);
   const slug = await uniqueSlug(str(fd.get("slug")) || data.title);
   const ev = await db.event.create({
     data: {
       ...data,
       slug,
-      ticketTypes: { create: [{ name: "General admission", priceCents: 0, sortOrder: 0 }] },
+      // Team-only events have no registration; public ones start with a free ticket to edit.
+      ...(team ? {} : { ticketTypes: { create: [{ name: "General admission", priceCents: 0, sortOrder: 0 }] } }),
     },
   });
+  notifyDriveEventChange(ev, eventChange(null, ev));
   revalidatePath("/admin/events");
+  if (team) redirect(`/admin/events/${ev.id}?ok=${enc("Team event added to the calendar")}`);
   redirect(`/admin/events/${ev.id}?tab=tickets&ok=${enc("Event created — now set up tickets")}`);
 }
 
 export async function updateEvent(fd: FormData) {
-  await requireStaff();
+  await requireStaff(undefined, { events: true });
   const id = str(fd.get("id"));
   const { errors, data } = eventFields(fd);
   if (errors.length) back(id, "details", errors.join(". "), "err");
+  const before = await db.event.findUnique({ where: { id }, select: { status: true, startAt: true, allDay: true } });
   const slug = await uniqueSlug(str(fd.get("slug")) || data.title, id);
-  await db.event.update({ where: { id }, data: { ...data, slug } });
+  const ev = await db.event.update({ where: { id }, data: { ...data, slug } });
+  notifyDriveEventChange(ev, eventChange(before, ev));
   revalidatePath("/admin/events");
   revalidatePath(`/events/${slug}`);
   back(id, "details", "Event saved");
 }
 
 export async function setEventStatus(fd: FormData) {
-  await requireStaff();
+  await requireStaff(undefined, { events: true });
   const id = str(fd.get("id"));
   const status = str(fd.get("status"));
   if (!(EVENT_STATUS as readonly string[]).includes(status)) back(id, "overview", "Invalid status", "err");
-  await db.event.update({ where: { id }, data: { status } });
+  const before = await db.event.findUnique({ where: { id }, select: { status: true, startAt: true, allDay: true } });
+  const ev = await db.event.update({ where: { id }, data: { status } });
+  notifyDriveEventChange(ev, eventChange(before, ev));
   revalidatePath("/admin/events");
-  back(id, "overview", status === "PUBLISHED" ? "Event published — it's live on the website" : status === "CANCELED" ? "Event canceled" : "Event moved to draft");
+  const live = ev.visibility === "TEAM" ? "it's on the team calendar" : "it's live on the website";
+  back(id, "overview", status === "PUBLISHED" ? `Event published — ${live}` : status === "CANCELED" ? "Event canceled" : "Event moved to draft");
 }
 
 export async function deleteEvent(fd: FormData) {
-  await requireStaff();
+  await requireStaff(undefined, { events: true });
   const id = str(fd.get("id"));
   const orders = await db.eventOrder.count({ where: { eventId: id } });
   if (orders > 0) back(id, "overview", "This event has orders — cancel it instead of deleting", "err");
@@ -111,7 +132,7 @@ export async function deleteEvent(fd: FormData) {
 }
 
 export async function duplicateEvent(fd: FormData) {
-  await requireStaff();
+  await requireStaff(undefined, { events: true });
   const id = str(fd.get("id"));
   const src = await db.event.findUnique({ where: { id }, include: { ticketTypes: true, questions: true } });
   if (!src) redirect("/admin/events?err=Event+not+found");
@@ -125,6 +146,9 @@ export async function duplicateEvent(fd: FormData) {
       summary: src.summary,
       description: src.description,
       imageUrl: src.imageUrl,
+      externalUrl: src.externalUrl,
+      visibility: src.visibility,
+      allDay: src.allDay,
       category: src.category,
       startAt: plusYear(src.startAt)!,
       endAt: plusYear(src.endAt),
@@ -161,7 +185,7 @@ export async function duplicateEvent(fd: FormData) {
 // ── Ticket types ───────────────────────────────────────
 
 export async function saveTicketType(fd: FormData) {
-  await requireStaff();
+  await requireStaff(undefined, { events: true });
   const eventId = str(fd.get("eventId"));
   const id = str(fd.get("id"));
   const name = str(fd.get("name"));
@@ -186,7 +210,7 @@ export async function saveTicketType(fd: FormData) {
 }
 
 export async function deleteTicketType(fd: FormData) {
-  await requireStaff();
+  await requireStaff(undefined, { events: true });
   const eventId = str(fd.get("eventId"));
   const id = str(fd.get("id"));
   const used = await db.attendee.count({ where: { ticketTypeId: id } });
@@ -201,7 +225,7 @@ export async function deleteTicketType(fd: FormData) {
 // ── Questions ──────────────────────────────────────────
 
 export async function saveQuestion(fd: FormData) {
-  await requireStaff();
+  await requireStaff(undefined, { events: true });
   const eventId = str(fd.get("eventId"));
   const id = str(fd.get("id"));
   const label = str(fd.get("label"));
@@ -220,7 +244,7 @@ export async function saveQuestion(fd: FormData) {
 }
 
 export async function deleteQuestion(fd: FormData) {
-  await requireStaff();
+  await requireStaff(undefined, { events: true });
   const eventId = str(fd.get("eventId"));
   await db.eventQuestion.delete({ where: { id: str(fd.get("id")) } });
   back(eventId, "questions", "Question deleted");
@@ -229,7 +253,7 @@ export async function deleteQuestion(fd: FormData) {
 // ── Discount codes ─────────────────────────────────────
 
 export async function saveDiscount(fd: FormData) {
-  await requireStaff();
+  await requireStaff(undefined, { events: true });
   const eventId = str(fd.get("eventId"));
   const id = str(fd.get("id"));
   const code = str(fd.get("code")).toUpperCase().replace(/\s+/g, "");
@@ -254,7 +278,7 @@ export async function saveDiscount(fd: FormData) {
 }
 
 export async function deleteDiscount(fd: FormData) {
-  await requireStaff();
+  await requireStaff(undefined, { events: true });
   const eventId = str(fd.get("eventId"));
   const id = str(fd.get("id"));
   const used = await db.eventOrder.count({ where: { discountCodeId: id } });
@@ -269,7 +293,7 @@ export async function deleteDiscount(fd: FormData) {
 // ── Attendees & orders ─────────────────────────────────
 
 export async function toggleCheckIn(fd: FormData) {
-  await requireStaff();
+  await requireStaff(undefined, { events: true });
   const id = str(fd.get("id"));
   const a = await db.attendee.findUnique({ where: { id } });
   if (!a) redirect("/admin/events?err=Attendee+not+found");
@@ -281,7 +305,7 @@ export async function toggleCheckIn(fd: FormData) {
 }
 
 export async function adminMarkOrderPaid(fd: FormData) {
-  await requireStaff();
+  await requireStaff(undefined, { events: true });
   const id = str(fd.get("id"));
   const order = await db.eventOrder.findUnique({ where: { id } });
   if (!order) redirect("/admin/events?err=Order+not+found");
@@ -294,7 +318,7 @@ export async function adminMarkOrderPaid(fd: FormData) {
 }
 
 export async function cancelOrder(fd: FormData) {
-  await requireStaff();
+  await requireStaff(undefined, { events: true });
   const id = str(fd.get("id"));
   const order = await db.eventOrder.findUnique({ where: { id }, include: { donation: true } });
   if (!order) redirect("/admin/events?err=Order+not+found");

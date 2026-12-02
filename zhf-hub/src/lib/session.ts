@@ -4,7 +4,16 @@ import { SignJWT, jwtVerify } from "jose";
 export const STAFF_COOKIE = "zhf_staff";
 export const VOLUNTEER_COOKIE = "zhf_volunteer";
 
-export type StaffSession = { kind: "staff"; userId: string; role: string; name: string };
+/**
+ * `scope: "events"` = signed in from the Drive dashboard's Events tab by someone without Impact Hub:
+ * only the event and check-in screens accept it (middleware allow-list + requireStaff default-deny).
+ */
+export type StaffSession = { kind: "staff"; userId: string; role: string; name: string; scope?: "events" };
+
+/** Screens an events-only session may open. Everything else redirects to the events list. */
+export function eventsScopeAllows(pathname: string) {
+  return /^\/admin\/(events|check-in)(\/|$)/.test(pathname);
+}
 export type VolunteerSession = { kind: "volunteer"; contactId: string; name: string };
 
 function secret() {

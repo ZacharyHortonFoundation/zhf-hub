@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { format } from "date-fns";
 import { CalendarDays, Clock, MapPin, Ticket } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, fmtEventTime } from "@/lib/utils";
 
 export type EventCardData = {
   slug: string;
@@ -11,6 +11,7 @@ export type EventCardData = {
   imageUrl: string | null;
   startAt: Date;
   endAt: Date | null;
+  allDay?: boolean;
   venueName: string | null;
   city: string | null;
   price: string;
@@ -24,7 +25,8 @@ const badgeTone = {
   green: "bg-emerald-600 text-white",
 };
 
-function timeRange(start: Date, end: Date | null) {
+function timeRange(start: Date, end: Date | null, allDay?: boolean) {
+  if (allDay) return fmtEventTime({ startAt: start, endAt: end, allDay });
   if (!end) return format(start, "h:mm a");
   if (format(start, "yyyy-MM-dd") !== format(end, "yyyy-MM-dd")) return `${format(start, "MMM d")} – ${format(end, "MMM d")}`;
   return `${format(start, "h:mm a")} – ${format(end, "h:mm a")}`;
@@ -47,14 +49,16 @@ export function EventGridCard({ e, past }: { e: EventCardData; past?: boolean })
         {e.summary ? <p className="mt-1 line-clamp-2 text-sm text-slate-500">{e.summary}</p> : null}
         <div className="mt-auto space-y-1 pt-4 text-sm text-slate-500">
           <p className="flex items-center gap-1.5">
-            <Clock className="size-3.5" /> {format(e.startAt, "EEE")} · {timeRange(e.startAt, e.endAt)}
+            <Clock className="size-3.5" /> {format(e.startAt, "EEE")} · {timeRange(e.startAt, e.endAt, e.allDay)}
           </p>
           <p className="flex items-center gap-1.5">
             <MapPin className="size-3.5" /> {e.venueName ?? e.city ?? "TBA"}
           </p>
-          <p className="flex items-center gap-1.5 font-medium text-brand-700">
-            <Ticket className="size-3.5" /> {e.price}
-          </p>
+          {e.price ? (
+            <p className="flex items-center gap-1.5 font-medium text-brand-700">
+              <Ticket className="size-3.5" /> {e.price}
+            </p>
+          ) : null}
         </div>
       </div>
     </Link>
@@ -78,7 +82,7 @@ export function EventListRow({ e, past }: { e: EventCardData; past?: boolean }) 
         {e.summary ? <p className="mt-1 line-clamp-2 text-sm text-slate-500">{e.summary}</p> : null}
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
           <span className="flex items-center gap-1.5">
-            <CalendarDays className="size-3.5" /> {format(e.startAt, "EEEE")} · {timeRange(e.startAt, e.endAt)}
+            <CalendarDays className="size-3.5" /> {format(e.startAt, "EEEE")} · {timeRange(e.startAt, e.endAt, e.allDay)}
           </span>
           <span className="flex items-center gap-1.5">
             <MapPin className="size-3.5" /> {e.venueName ?? e.city ?? "TBA"}

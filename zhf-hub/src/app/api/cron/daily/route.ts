@@ -3,7 +3,7 @@ import { addDays, endOfDay, format, startOfDay, subDays } from "date-fns";
 import { db } from "@/lib/db";
 import { sendTemplate } from "@/lib/email";
 import { appUrl } from "@/lib/payments";
-import { fmtRange } from "@/lib/utils";
+import { fmtEventWhen } from "@/lib/utils";
 
 /**
  * Daily automation (replaces AHA's scheduled reminder workflows).
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
         vars: {
           first_name: o.contact.firstName,
           event_title: o.event.title,
-          event_date: fmtRange(o.event.startAt, o.event.endAt),
+          event_date: fmtEventWhen(o.event),
           event_location: [o.event.venueName, o.event.address, o.event.city].filter(Boolean).join(", "),
           tickets_url: `${appUrl()}/events/order/${o.id}`,
           ticket_count: o._count.attendees,

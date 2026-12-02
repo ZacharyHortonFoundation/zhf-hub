@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
-import { getStaff } from "@/lib/auth";
+import { getFullStaff } from "@/lib/auth";
 import { buildDonationWhere } from "@/lib/queries";
 import { toCsv } from "@/lib/utils";
 
 export async function GET(req: NextRequest) {
-  const staff = await getStaff();
+  const staff = await getFullStaff();
   if (!staff || staff.role === "COORDINATOR") return new NextResponse("Unauthorized", { status: 401 });
   const sp = Object.fromEntries(req.nextUrl.searchParams.entries());
   const rows = await db.donation.findMany({

@@ -39,7 +39,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     return s ? `/events?${s}` : "/events";
   };
 
-  const where: Prisma.EventWhereInput = { status: "PUBLISHED" };
+  const where: Prisma.EventWhereInput = { status: "PUBLISHED", visibility: "PUBLIC" };
   const and: Prisma.EventWhereInput[] = [];
   if (q) and.push({ OR: [{ title: { contains: q } }, { summary: { contains: q } }, { venueName: { contains: q } }, { city: { contains: q } }] });
   if (category) and.push({ category });
@@ -87,6 +87,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         imageUrl: e.imageUrl,
         startAt: e.startAt,
         endAt: e.endAt,
+        allDay: e.allDay,
         venueName: e.venueName,
         city: e.city,
         price: priceSummary(e.ticketTypes),

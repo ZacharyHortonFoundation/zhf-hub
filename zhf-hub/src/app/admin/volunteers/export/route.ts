@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { getStaff } from "@/lib/auth";
+import { getFullStaff } from "@/lib/auth";
 import { HOLDS_SPOT } from "@/lib/volunteers";
 import { toCsv } from "@/lib/utils";
 import { canSeeVolunteerPrivate } from "@/lib/constants";
 
 export async function GET(req: NextRequest) {
-  const staff = await getStaff();
+  const staff = await getFullStaff();
   if (!staff) return new NextResponse("Unauthorized", { status: 401 });
   const sp = req.nextUrl.searchParams;
 

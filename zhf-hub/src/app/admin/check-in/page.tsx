@@ -6,14 +6,14 @@ import { db } from "@/lib/db";
 import { Card, EmptyState, LinkButton, PageHeader, Progress } from "@/components/ui";
 import { AutoSubmitSelect, SubmitButton } from "@/components/client-ui";
 import { QrScanner } from "@/components/events/qr-scanner";
-import { cn, pct } from "@/lib/utils";
+import { cn, fmtEventWhen, pct } from "@/lib/utils";
 import { toggleCheckIn } from "../events/actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Check-in" };
 
 export default async function CheckInPage({ searchParams }: { searchParams: Promise<{ event?: string; q?: string; all?: string }> }) {
-  await requireStaff();
+  await requireStaff(undefined, { events: true });
   const sp = await searchParams;
   const now = new Date();
   const today = startOfDay(now);
@@ -98,7 +98,7 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
             </p>
           </div>
           <p className="text-right text-sm text-slate-500">
-            {format(selected.startAt, "EEE, MMM d · h:mm a")}
+            {fmtEventWhen(selected)}
             <br />
             {selected.venueName ?? selected.city ?? ""}
           </p>

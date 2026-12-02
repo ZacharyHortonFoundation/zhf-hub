@@ -20,6 +20,7 @@
 process.env.TZ = process.env.ORG_TIMEZONE || "America/Los_Angeles";
 
 import { PrismaClient } from "@prisma/client";
+import { plainText } from "../src/lib/text";
 
 const BASE = (process.env.DYNAMICS_URL ?? "").replace(/\/$/, "");
 let TOKEN = process.env.DYNAMICS_TOKEN ?? "";
@@ -479,8 +480,11 @@ async function main() {
         slug,
         title,
         summary: s(r, "aha_shortdescription"),
-        description: s(r, "aha_description"),
-        imageUrl: s(r, "aha_image_url") ? `${BASE}${s(r, "aha_image_url")}` : null,
+        // AHA stored rich text (HTML); ZHF Hub shows plain text.
+        description: plainText(s(r, "aha_description")),
+        // AHA image links need a Dynamics sign-in (visitors get 403), so they are not copied —
+        // add a public image URL (e.g. from the website media library) on the event instead.
+        imageUrl: null,
         category: fmt(r, "aha_eventtype") ?? "Community",
         startAt: start,
         endAt: d(r, "aha_enddate"),
@@ -494,7 +498,8 @@ async function main() {
         coverFeeEnabled: b(r, "aha_allowtocoverticketprocessingfee"),
         collectAttendeeInfo: b(r, "aha_needattendeeinfo"),
       },
-      update: { title },
+      // Events already in ZHF Hub keep their ZHF Hub edits (titles, write-ups, pictures).
+      update: {},
     });
     eventMap.set(id, ev.id);
     stat("events").written++;
@@ -657,7 +662,7 @@ async function main() {
       create: {
         legacyId: id,
         title: s(r, "msnfp_engagementopportunitytitle") ?? nameOf(r) ?? "Opportunity",
-        description: s(r, "msnfp_description"),
+        description: plainText(s(r, "msnfp_description")),
         location: s(r, "msnfp_location"),
         programId: programLegacy ? programMap.get(String(r[programLegacy])) ?? null : null,
         // AHA's "Outdoors" is Yes/No/blank; when blank, the program ("INDOOR VOLUNTEER" / "OUTDOOR VOLUNTEER") decides

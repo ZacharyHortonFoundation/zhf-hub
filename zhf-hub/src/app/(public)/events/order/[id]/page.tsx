@@ -8,7 +8,7 @@ import { eventLocation, googleCalendarUrl, markOrderPaid, mapsUrl } from "@/lib/
 import { appUrl, stripe } from "@/lib/payments";
 import { Card, Notice } from "@/components/ui";
 import { PrintButton } from "@/components/client-ui";
-import { fmtRange, money } from "@/lib/utils";
+import { fmtEventWhen, money } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your tickets", robots: { index: false } };
@@ -104,7 +104,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <h2 className="mt-1 text-xl font-semibold text-slate-900">{ev.title}</h2>
             <div className="mt-3 space-y-1.5 text-sm text-slate-600">
               <p className="flex items-center gap-2">
-                <Clock className="size-4 text-slate-400" /> {fmtRange(ev.startAt, ev.endAt)}
+                <Clock className="size-4 text-slate-400" /> {fmtEventWhen(ev)}
               </p>
               <p className="flex items-center gap-2">
                 <MapPin className="size-4 text-slate-400" />

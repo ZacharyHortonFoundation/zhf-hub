@@ -224,6 +224,30 @@ side of this lives in the Drive project (`IMPACT-HUB.md` there); ZHF Hub's side:
 - **Needs a zacharyhortonfoundation.org address** (e.g. `hub.zacharyhortonfoundation.org` → Vercel):
   browsers block the sign-in cookie inside a frame from another site such as `zhf-hub.vercel.app`.
 
+### Events tab (event management for people without Impact Hub)
+
+Events are managed in ZHF Hub. The Drive's **Events** tab shows ZHF Hub's event tools (events,
+tickets, registrations, check-in, plus a **team calendar**) to everyone with the Drive's Events section:
+
+- People who also have Impact Hub get their normal ZHF Hub access there.
+- Everyone else gets an **events-only** ZHF Hub session (`scope: "events"` in the sign-in token):
+  the middleware only lets it open `/admin/events…` and `/admin/check-in…`, and `requireStaff()` refuses
+  it everywhere unless a page or action opts in with `{ events: true }` (only event and check-in code
+  does). Donor names in registrations are shown without links to donor records. New ZHF Hub accounts
+  created this way start as **Staff**.
+- **Team events** (`visibility = TEAM`): staff-calendar entries (booths, fairs, meetings) that never
+  appear on the public site, sitemap, calendar files or registration. **All-day** events (`allDay`)
+  show dates without times. An optional **Event website** link (`externalUrl`) is shown on public pages.
+- `/api/drive/events` — read-only feed for the Drive's Overview card (signed by the Drive, audience
+  `zhf-hub-events`; no attendee or donor data).
+- When an event is published, canceled or moved, ZHF Hub posts a signed notice (audience
+  `zhf-drive-events`) to the Drive's `/api/impact/events-changed`, which notifies people with Events access.
+
+**Going live with these changes** (one time): `scripts\events-go-live.ps1` adds the new columns
+(`db:deploy`, additive), waits while the new version deploys, then previews and applies an event
+import plan with `scripts/import-events.ts` (website events, Drive team-calendar entries, and clean-up
+of AHA's HTML write-ups and private image links). The plan itself is kept in `docs/private/`.
+
 ---
 
 ## Alternative: Microsoft Azure

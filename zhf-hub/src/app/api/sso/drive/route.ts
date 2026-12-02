@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 import { db } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
-import { STAFF_COOKIE, signSession } from "@/lib/session";
+import { STAFF_COOKIE, eventsScopeAllows, signSession } from "@/lib/session";
 
 /**
  * Sign-in from the Drive dashboard ("Impact Hub" tab).
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   const token = String(form?.get("token") ?? "");
   const next = String(form?.get("next") ?? "/admin");
 
-  let claims: { email?: unknown; name?: unknown; driveRole?: unknown; jti?: unknown; exp?: unknown };
+  let claims: { email?: unknown; name?: unknown; driveRole?: unknown; scope?: unknown; jti?: unknown; exp?: unknown };
   try {
     const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), {
       issuer: "zhf-drive",
@@ -63,13 +63,17 @@ export async function POST(req: NextRequest) {
   if (user && !user.active) {
     return page(403, "Your ZHF Hub account is turned off", "Ask a ZHF Hub administrator to turn it back on under Settings → Staff accounts.");
   }
+  // "events" = opened from the Drive's Events tab by someone without Impact Hub: the session is
+  // limited to the event and check-in screens, whatever their ZHF Hub role.
+  const eventsOnly = claims.scope === "events";
   if (!user) {
     const name = (typeof claims.name === "string" && claims.name.trim()) || email;
     user = await db.user.create({
       data: {
         email,
         name: name.slice(0, 120),
-        role: claims.driveRole === "admin" ? "ADMIN" : "STAFF",
+        // events-only people start as Staff; Drive admins opening Impact Hub start as Admin
+        role: claims.driveRole === "admin" && !eventsOnly ? "ADMIN" : "STAFF",
         // never used: they sign in through the Drive (an admin can set a password later if needed)
         passwordHash: await hashPassword(randomBytes(24).toString("base64url")),
       },
@@ -77,9 +81,11 @@ export async function POST(req: NextRequest) {
   }
   await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
 
-  const dest = next.startsWith("/admin") && !next.startsWith("//") ? next : "/admin";
+  let dest = next.startsWith("/admin") && !next.startsWith("//") ? next : "/admin";
+  if (eventsOnly && !eventsScopeAllows(dest)) dest = "/admin/events";
   const res = NextResponse.redirect(new URL(dest, req.url), 303);
-  res.cookies.set(STAFF_COOKIE, await signSession({ kind: "staff", userId: user.id, role: user.role, name: user.name }), {
+  const session = { kind: "staff" as const, userId: user.id, role: user.role, name: user.name, ...(eventsOnly ? { scope: "events" as const } : {}) };
+  res.cookies.set(STAFF_COOKIE, await signSession(session), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

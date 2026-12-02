@@ -246,6 +246,9 @@ model Event {
   capacity             Int?
   registrationDeadline DateTime?
   status               String    @default("DRAFT") // DRAFT | PUBLISHED | CANCELED
+  visibility           String    @default("PUBLIC") // PUBLIC (website when published) | TEAM (staff calendar only, never on the website)
+  allDay               Boolean   @default(false)    // date-only event: displays leave out the times
+  externalUrl          String?   // partner / more-info website ("Event website" link)
   coverFeeEnabled      Boolean   @default(true)
   allowDonation        Boolean   @default(true)
   collectAttendeeInfo  Boolean   @default(true)   // name/email for every attendee

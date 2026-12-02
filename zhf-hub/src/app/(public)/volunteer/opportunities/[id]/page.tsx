@@ -23,6 +23,7 @@ import {
 } from "@/lib/volunteers";
 import { cancelShift, signUpForShift } from "../../actions";
 import { cn, fmtDate, pct } from "@/lib/utils";
+import { plainText } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
 
@@ -91,7 +92,7 @@ export default async function OpportunityDetail({ params }: { params: Promise<{ 
             {opp.description ? (
               <div className="mt-6 border-t border-slate-100 pt-6">
                 <h2 className="text-lg font-semibold text-slate-900">About this opportunity</h2>
-                <p className="mt-3 whitespace-pre-line leading-relaxed text-slate-700">{opp.description}</p>
+                <p className="mt-3 whitespace-pre-line leading-relaxed text-slate-700">{plainText(opp.description)}</p>
               </div>
             ) : null}
             {opp.skills.length ? (

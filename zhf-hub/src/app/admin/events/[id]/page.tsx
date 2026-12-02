@@ -17,7 +17,7 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
-import { requireStaff } from "@/lib/auth";
+import { isEventsOnly, requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { eventStats } from "@/lib/events";
 import { appUrl } from "@/lib/payments";
@@ -45,7 +45,7 @@ import {
 } from "@/components/ui";
 import { ConfirmSubmit, CopyButton, SubmitButton } from "@/components/client-ui";
 import { EventForm } from "@/components/events/event-form";
-import { cn, fmtDateTime, fmtRange, fullName, money, pct } from "@/lib/utils";
+import { cn, fmtDateTime, fmtEventWhen, fullName, money, pct } from "@/lib/utils";
 import {
   adminMarkOrderPaid,
   cancelOrder,
@@ -81,7 +81,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 export default async function AdminEventPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; q?: string }> }) {
-  await requireStaff();
+  const staff = await requireStaff(undefined, { events: true });
+  const eventsOnly = isEventsOnly(staff);
   const { id } = await params;
   const sp = await searchParams;
   const tab = TABS.some((t) => t.v === sp.tab) ? sp.tab! : "overview";
@@ -96,6 +97,7 @@ export default async function AdminEventPage({ params, searchParams }: { params:
     },
   });
   if (!event) notFound();
+  if (event.visibility === "TEAM") return <TeamEventView event={event} />;
   const stats = await eventStats(id);
   const now = new Date();
   const past = (event.endAt ?? event.startAt) < now;
@@ -111,7 +113,7 @@ export default async function AdminEventPage({ params, searchParams }: { params:
             {past && event.status === "PUBLISHED" ? <Badge tone="gray">Ended</Badge> : <StatusBadge status={event.status} label={event.status === "PUBLISHED" ? "Live" : undefined} />}
           </span>
         }
-        description={`${fmtRange(event.startAt, event.endAt)} · ${event.venueName ?? event.city ?? "Location TBA"}`}
+        description={`${fmtEventWhen(event)} · ${event.venueName ?? event.city ?? "Location TBA"}`}
         actions={
           <>
             {event.status !== "DRAFT" ? (
@@ -143,13 +145,13 @@ export default async function AdminEventPage({ params, searchParams }: { params:
         ))}
       </nav>
 
-      {tab === "overview" && <OverviewTab event={event} stats={stats} publicUrl={publicUrl} />}
+      {tab === "overview" && <OverviewTab event={event} stats={stats} publicUrl={publicUrl} eventsOnly={eventsOnly} />}
       {tab === "details" && <DetailsTab event={event} />}
       {tab === "tickets" && <TicketsTab event={event} />}
       {tab === "questions" && <QuestionsTab event={event} />}
       {tab === "discounts" && <DiscountsTab event={event} />}
-      {tab === "attendees" && <AttendeesTab eventId={event.id} questions={event.questions} q={sp.q ?? ""} />}
-      {tab === "orders" && <OrdersTab eventId={event.id} />}
+      {tab === "attendees" && <AttendeesTab eventId={event.id} questions={event.questions} q={sp.q ?? ""} eventsOnly={eventsOnly} />}
+      {tab === "orders" && <OrdersTab eventId={event.id} eventsOnly={eventsOnly} />}
     </>
   );
 }
@@ -165,7 +167,7 @@ async function loadType(id: string) {
 
 /* ─────────────────────────── Overview ─────────────────────────── */
 
-async function OverviewTab({ event, stats, publicUrl }: { event: EventFull; stats: Awaited<ReturnType<typeof eventStats>>; publicUrl: string }) {
+async function OverviewTab({ event, stats, publicUrl, eventsOnly }: { event: EventFull; stats: Awaited<ReturnType<typeof eventStats>>; publicUrl: string; eventsOnly: boolean }) {
   const [byType, recentOrders, totals] = await Promise.all([
     db.attendee.groupBy({ by: ["ticketTypeId"], where: { eventId: event.id, order: { status: "PAID" } }, _count: true }),
     db.eventOrder.findMany({ where: { eventId: event.id }, orderBy: { createdAt: "desc" }, take: 6, include: { contact: true, _count: { select: { attendees: true } } } }),
@@ -320,9 +322,9 @@ async function OverviewTab({ event, stats, publicUrl }: { event: EventFull; stat
             {recentOrders.map((o) => (
               <li key={o.id} className="flex items-center justify-between gap-4 px-5 py-3 text-sm">
                 <div className="min-w-0">
-                  <Link href={`/admin/constituents/${o.contactId}`} className="font-medium text-slate-900 hover:text-brand-700">
+                  <PersonLink id={o.contactId} plain={eventsOnly} className="font-medium text-slate-900 hover:text-brand-700">
                     {fullName(o.contact)}
-                  </Link>
+                  </PersonLink>
                   <p className="text-xs text-slate-500">
                     #{o.number} · {o._count.attendees} attendee{o._count.attendees === 1 ? "" : "s"} · {fmtDateTime(o.createdAt)}
                   </p>
@@ -596,7 +598,7 @@ function DiscountsTab({ event }: { event: EventFull }) {
 
 /* ─────────────────────────── Attendees ─────────────────────────── */
 
-async function AttendeesTab({ eventId, questions, q }: { eventId: string; questions: { id: string; label: string }[]; q: string }) {
+async function AttendeesTab({ eventId, questions, q, eventsOnly }: { eventId: string; questions: { id: string; label: string }[]; q: string; eventsOnly: boolean }) {
   const term = q.trim();
   const attendees = await db.attendee.findMany({
     where: {
@@ -655,9 +657,9 @@ async function AttendeesTab({ eventId, questions, q }: { eventId: string; questi
                 <TR key={a.id}>
                   <TD>
                     {a.contactId ? (
-                      <Link href={`/admin/constituents/${a.contactId}`} className="font-medium text-slate-900 hover:text-brand-700">
+                      <PersonLink id={a.contactId} plain={eventsOnly} className="font-medium text-slate-900 hover:text-brand-700">
                         {a.firstName} {a.lastName}
-                      </Link>
+                      </PersonLink>
                     ) : (
                       <span className="font-medium text-slate-900">
                         {a.firstName} {a.lastName}
@@ -720,7 +722,7 @@ function safeJson(s: string): Record<string, string> {
 
 /* ─────────────────────────── Orders ─────────────────────────── */
 
-async function OrdersTab({ eventId }: { eventId: string }) {
+async function OrdersTab({ eventId, eventsOnly }: { eventId: string; eventsOnly: boolean }) {
   const orders = await db.eventOrder.findMany({
     where: { eventId },
     orderBy: { createdAt: "desc" },
@@ -759,9 +761,9 @@ async function OrdersTab({ eventId }: { eventId: string }) {
                   {o.discountCode ? <p className="font-mono text-xs text-emerald-700">{o.discountCode.code}</p> : null}
                 </TD>
                 <TD>
-                  <Link href={`/admin/constituents/${o.contactId}`} className="text-slate-900 hover:text-brand-700">
+                  <PersonLink id={o.contactId} plain={eventsOnly} className="text-slate-900 hover:text-brand-700">
                     {fullName(o.contact)}
-                  </Link>
+                  </PersonLink>
                   <p className="text-xs text-slate-500">{o.contact.email}</p>
                 </TD>
                 <TD className="text-right tabular-nums">{o._count.attendees}</TD>
@@ -794,5 +796,86 @@ async function OrdersTab({ eventId }: { eventId: string }) {
         </Table>
       )}
     </Card>
+  );
+}
+
+/** A person's name linking to their donor record — plain text for events-only access. */
+function PersonLink({ id, plain, className, children }: { id: string; plain: boolean; className?: string; children: React.ReactNode }) {
+  if (plain) return <span className={cn(className, "hover:text-inherit")}>{children}</span>;
+  return (
+    <Link href={`/admin/constituents/${id}`} className={className}>
+      {children}
+    </Link>
+  );
+}
+
+/* ─────────────────────────── Team calendar event ─────────────────────────── */
+
+async function TeamEventView({ event }: { event: EventFull }) {
+  const campaigns = await db.campaign.findMany({ orderBy: [{ active: "desc" }, { name: "asc" }], select: { id: true, name: true, active: true } });
+  const past = (event.endAt ?? event.startAt) < new Date();
+  return (
+    <>
+      <PageHeader
+        breadcrumbs={[{ label: "Events", href: "/admin/events" }, { label: event.title }]}
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            {event.title}
+            <Badge tone="gray">Team calendar</Badge>
+            {event.status === "CANCELED" ? <StatusBadge status="CANCELED" /> : event.status === "DRAFT" ? <StatusBadge status="DRAFT" /> : past ? <Badge tone="gray">Ended</Badge> : null}
+          </span>
+        }
+        description={`${fmtEventWhen(event)} · ${[event.venueName, event.city].filter(Boolean).join(", ") || "Location TBA"}`}
+      />
+      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+        <EventForm event={event} campaigns={campaigns} action={updateEvent} submitLabel="Save changes" />
+        <div className="space-y-6">
+          <Card>
+            <CardHeader title="Calendar" />
+            <CardBody className="space-y-3">
+              <p className="text-sm text-slate-600">
+                Team events are only on the staff calendar (Drive Events and Overview) — never on the public website.
+                To make it public, set Visibility to Public, then add tickets and publish.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {event.status !== "PUBLISHED" ? (
+                  <form action={setEventStatus}>
+                    <input type="hidden" name="id" value={event.id} />
+                    <input type="hidden" name="status" value="PUBLISHED" />
+                    <SubmitButton size="sm">
+                      <CheckCircle2 className="size-4" /> Confirm on calendar
+                    </SubmitButton>
+                  </form>
+                ) : null}
+                {event.status !== "CANCELED" ? (
+                  <form action={setEventStatus}>
+                    <input type="hidden" name="id" value={event.id} />
+                    <input type="hidden" name="status" value="CANCELED" />
+                    <ConfirmSubmit confirmText="Cancel event?">Cancel event</ConfirmSubmit>
+                  </form>
+                ) : null}
+              </div>
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title="Tools" />
+            <CardBody className="flex flex-wrap gap-2">
+              <form action={duplicateEvent}>
+                <input type="hidden" name="id" value={event.id} />
+                <SubmitButton variant="outline" size="sm" pendingText="Copying…">
+                  <Copy className="size-4" /> Copy for next year
+                </SubmitButton>
+              </form>
+              <form action={deleteEvent}>
+                <input type="hidden" name="id" value={event.id} />
+                <ConfirmSubmit confirmText="Delete permanently?">
+                  <Trash2 className="size-4" /> Delete
+                </ConfirmSubmit>
+              </form>
+            </CardBody>
+          </Card>
+        </div>
+      </div>
+    </>
   );
 }

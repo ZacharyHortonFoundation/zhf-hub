@@ -37,7 +37,7 @@ export function AdminSidebar({
   counts,
   logoutAction,
 }: {
-  user: { name: string; role: string };
+  user: { name: string; role: string; eventsOnly?: boolean };
   counts: { applications: number; hours: number };
   logoutAction: () => Promise<void>;
 }) {
@@ -103,7 +103,9 @@ export function AdminSidebar({
       </div>
       <nav className="scroll-thin flex-1 space-y-5 overflow-y-auto px-3 py-4">
         {sections.map((sec, i) => {
-          const items = sec.items.filter((it) => !it.roles || it.roles.includes(user.role));
+          const items = sec.items.filter((it) =>
+            user.eventsOnly ? /^\/admin\/(events|check-in)(\/|$)/.test(it.href) : !it.roles || it.roles.includes(user.role),
+          );
           if (!items.length) return null;
           return (
             <div key={i}>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { format } from "date-fns";
-import { ArrowLeft, CalendarDays, CalendarPlus, Clock, Mail, MapPin, Navigation, Ticket, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, CalendarPlus, Clock, ExternalLink, Mail, MapPin, Navigation, Ticket, Users } from "lucide-react";
 import { db } from "@/lib/db";
 import { eventAvailability, eventLocation, googleCalendarUrl, mapsUrl, priceSummary, registrationState } from "@/lib/events";
 import { appUrl, paymentsMode } from "@/lib/payments";
@@ -10,7 +10,8 @@ import { getSettings } from "@/lib/settings";
 import { Card, Notice } from "@/components/ui";
 import { CopyButton } from "@/components/client-ui";
 import { RegistrationForm } from "@/components/events/registration-form";
-import { cn } from "@/lib/utils";
+import { cn, fmtEventTime } from "@/lib/utils";
+import { plainText } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ async function load(slug: string) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const e = await load(slug);
-  if (!e) return { title: "Event not found" };
+  if (!e || e.visibility !== "PUBLIC") return { title: "Event not found" };
   return { title: e.title, description: e.summary ?? undefined };
 }
 
@@ -41,7 +42,7 @@ export default async function EventDetailPage({
   const { slug } = await params;
   const sp = await searchParams;
   const event = await load(slug);
-  if (!event || event.status === "DRAFT") notFound();
+  if (!event || event.status === "DRAFT" || event.visibility !== "PUBLIC") notFound();
 
   const [avail, settings] = await Promise.all([eventAvailability(event.id), getSettings()]);
   const state = registrationState(event, avail?.soldOut ?? false);
@@ -98,8 +99,12 @@ export default async function EventDetailPage({
               {sameDay ? format(event.startAt, "EEEE, MMMM d, yyyy") : `${format(event.startAt, "EEE, MMM d")} – ${format(event.endAt!, "EEE, MMM d, yyyy")}`}
             </InfoTile>
             <InfoTile icon={<Clock className="size-5" />} label="Time">
-              {format(event.startAt, "h:mm a")}
-              {event.endAt ? ` – ${format(event.endAt, sameDay ? "h:mm a" : "MMM d, h:mm a")}` : ""}
+              {event.allDay ? fmtEventTime(event) : (
+                <>
+                  {format(event.startAt, "h:mm a")}
+                  {event.endAt ? ` – ${format(event.endAt, sameDay ? "h:mm a" : "MMM d, h:mm a")}` : ""}
+                </>
+              )}
             </InfoTile>
             <InfoTile icon={<MapPin className="size-5" />} label="Location">
               <span className="block">{event.venueName ?? event.city ?? "To be announced"}</span>
@@ -108,7 +113,7 @@ export default async function EventDetailPage({
               ) : null}
             </InfoTile>
             <InfoTile icon={<Users className="size-5" />} label="Admission">
-              {priceSummary(event.ticketTypes)}
+              {priceSummary(event.ticketTypes) || "See event details"}
               {avail?.capacityRemaining != null && state.open ? (
                 <span className={cn("block text-sm font-normal", avail.capacityRemaining <= 10 ? "text-amber-700" : "text-slate-500")}>
                   {avail.capacityRemaining} of {event.capacity} spots left
@@ -120,7 +125,7 @@ export default async function EventDetailPage({
           {event.description ? (
             <section>
               <h2 className="text-xl font-semibold text-slate-900">About this event</h2>
-              <div className="mt-3 whitespace-pre-line leading-relaxed text-slate-700">{event.description}</div>
+              <div className="mt-3 whitespace-pre-line leading-relaxed text-slate-700">{plainText(event.description)}</div>
             </section>
           ) : null}
 
@@ -134,6 +139,11 @@ export default async function EventDetailPage({
             <a href={mapsUrl(event)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
               <Navigation className="size-4" /> Get directions
             </a>
+            {event.externalUrl ? (
+              <a href={event.externalUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                <ExternalLink className="size-4" /> Event website
+              </a>
+            ) : null}
           </section>
 
           <section className="rounded-2xl border border-sand bg-white p-5">

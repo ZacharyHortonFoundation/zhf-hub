@@ -76,7 +76,7 @@ export async function registerForEvent(_prev: RegState, formData: FormData): Pro
     where: { id: parsed.eventId },
     include: { ticketTypes: true, questions: { orderBy: { sortOrder: "asc" } } },
   });
-  if (!event) return { error: "This event no longer exists." };
+  if (!event || event.visibility !== "PUBLIC") return { error: "This event no longer exists." };
   const avail = await eventAvailability(event.id);
   if (!avail) return { error: "This event no longer exists." };
   const state = registrationState(event, avail.soldOut);

@@ -5,7 +5,7 @@ import { CalendarDays, DollarSign, Plus, ScanLine, Search, Ticket, UserCheck } f
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Badge, Card, EmptyState, LinkButton, PageHeader, Progress, Stat, StatusBadge, Table, TD, TH, THead, TR } from "@/components/ui";
-import { cn, money, moneyCompact, pct } from "@/lib/utils";
+import { cn, fmtEventTime, money, moneyCompact, pct } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Events" };
@@ -14,11 +14,12 @@ const FILTERS = [
   { v: "upcoming", label: "Upcoming" },
   { v: "past", label: "Past" },
   { v: "draft", label: "Drafts" },
+  { v: "team", label: "Team calendar" },
   { v: "all", label: "All" },
 ] as const;
 
-export default async function AdminEventsPage({ searchParams }: { searchParams: Promise<{ filter?: string; q?: string }> }) {
-  await requireStaff();
+export default async function AdminEventsPage({ searchParams }: { searchParams: Promise<{ filter?: string; q?: string; denied?: string }> }) {
+  await requireStaff(undefined, { events: true });
   const sp = await searchParams;
   const filter = FILTERS.some((f) => f.v === sp.filter) ? sp.filter! : "upcoming";
   const q = (sp.q ?? "").trim();
@@ -30,6 +31,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
   if (filter === "upcoming") and.push({ status: { not: "DRAFT" }, OR: [{ endAt: { gte: now } }, { endAt: null, startAt: { gte: now } }] });
   if (filter === "past") and.push({ status: { not: "DRAFT" }, OR: [{ endAt: { lt: now } }, { endAt: null, startAt: { lt: now } }] });
   if (filter === "draft") and.push({ status: "DRAFT" });
+  if (filter === "team") and.push({ visibility: "TEAM", status: { not: "DRAFT" } });
   if (q) and.push({ OR: [{ title: { contains: q } }, { venueName: { contains: q } }, { city: { contains: q } }] });
   where.AND = and;
 
@@ -73,12 +75,21 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
             <LinkButton href="/admin/check-in" variant="outline">
               <ScanLine className="size-4" /> Check-in
             </LinkButton>
+            <LinkButton href="/admin/events/new?kind=team" variant="outline">
+              <Plus className="size-4" /> Team event
+            </LinkButton>
             <LinkButton href="/admin/events/new">
               <Plus className="size-4" /> New event
             </LinkButton>
           </>
         }
       />
+
+      {sp.denied ? (
+        <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          That page isn&apos;t part of Events access. Ask someone with Impact Hub if you need it.
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label="Upcoming events" value={upcomingCount} icon={<CalendarDays className="size-5" />} hint="published" />
@@ -145,22 +156,29 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
                         {e.title}
                       </Link>
                       <p className="text-xs text-slate-500">
+                        {e.visibility === "TEAM" ? <Badge tone="gray" className="mr-1.5">Team</Badge> : null}
                         {e.category} · {e.venueName ?? e.city ?? "TBA"}
                       </p>
                     </TD>
                     <TD className="whitespace-nowrap">
                       <p className="text-slate-900">{format(e.startAt, "MMM d, yyyy")}</p>
-                      <p className="text-xs text-slate-500">{format(e.startAt, "EEE h:mm a")}</p>
+                      <p className="text-xs text-slate-500">{e.allDay ? `${format(e.startAt, "EEE")} · ${fmtEventTime(e)}` : format(e.startAt, "EEE h:mm a")}</p>
                     </TD>
                     <TD>
                       {past && e.status === "PUBLISHED" ? <Badge tone="gray">Ended</Badge> : <StatusBadge status={e.status} label={e.status === "PUBLISHED" ? "Live" : undefined} />}
                     </TD>
                     <TD>
+                      {e.visibility === "TEAM" ? (
+                        <span className="text-xs text-slate-400">No registration — team calendar</span>
+                      ) : (
+                        <>
                       <div className="flex items-center justify-between text-xs text-slate-600">
                         <span className="font-medium text-slate-900">{s} registered</span>
                         {e.capacity ? <span>{cap}/{e.capacity}</span> : <span className="text-slate-400">no limit</span>}
                       </div>
                       {e.capacity ? <Progress value={pct(cap, e.capacity)} className="mt-1.5 h-1.5" tone={cap >= e.capacity ? "accent" : "brand"} /> : null}
+                        </>
+                      )}
                     </TD>
                     <TD className="text-right tabular-nums">
                       {s ? (

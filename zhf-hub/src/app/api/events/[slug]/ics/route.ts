@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { db } from "@/lib/db";
 import { eventLocation } from "@/lib/events";
 import { appUrl } from "@/lib/payments";
@@ -21,10 +22,15 @@ function fold(line: string) {
   return parts.join("\r\n");
 }
 
+/** Local (org time zone) calendar date for all-day events, e.g. 20261121. */
+function icsDay(d: Date) {
+  return format(d, "yyyyMMdd");
+}
+
 export async function GET(_req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const e = await db.event.findUnique({ where: { slug } });
-  if (!e || e.status === "DRAFT") return new Response("Not found", { status: 404 });
+  if (!e || e.status === "DRAFT" || e.visibility !== "PUBLIC") return new Response("Not found", { status: 404 });
 
   const end = e.endAt ?? new Date(e.startAt.getTime() + 2 * 36e5);
   const url = `${appUrl()}/events/${e.slug}`;
@@ -38,8 +44,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
     "BEGIN:VEVENT",
     `UID:${e.id}@zhf-hub`,
     `DTSTAMP:${icsDate(new Date())}`,
-    `DTSTART:${icsDate(e.startAt)}`,
-    `DTEND:${icsDate(end)}`,
+    ...(e.allDay
+      ? [`DTSTART;VALUE=DATE:${icsDay(e.startAt)}`, `DTEND;VALUE=DATE:${icsDay(new Date(end.getTime() + 864e5))}`]
+      : [`DTSTART:${icsDate(e.startAt)}`, `DTEND:${icsDate(end)}`]),
     `SUMMARY:${esc(e.title)}`,
     `DESCRIPTION:${esc(description)}`,
     `LOCATION:${esc(eventLocation(e))}`,

@@ -33,12 +33,27 @@ export async function getStaff(): Promise<StaffSession | null> {
   return verifySession<StaffSession>(jar.get(STAFF_COOKIE)?.value);
 }
 
-/** Use at the top of every admin server action / page. */
-export async function requireStaff(roles?: string[]): Promise<StaffSession> {
+/**
+ * Use at the top of every admin server action / page. Events-only sessions (Drive Events tab) are
+ * refused unless the caller opts in with `{ events: true }` — only event and check-in code does.
+ */
+export async function requireStaff(roles?: string[], opts?: { events?: boolean }): Promise<StaffSession> {
   const s = await getStaff();
   if (!s || s.kind !== "staff") redirect("/login");
+  if (s.scope === "events" && !opts?.events) redirect("/admin/events?denied=1");
   if (roles && !roles.includes(s.role)) redirect("/admin?denied=1");
   return s;
+}
+
+/** True for a session limited to events (signed in from the Drive's Events tab). */
+export function isEventsOnly(s: StaffSession | null | undefined) {
+  return s?.scope === "events";
+}
+
+/** For route handlers: a staff session that isn't events-only, else null. */
+export async function getFullStaff(): Promise<StaffSession | null> {
+  const s = await getStaff();
+  return s && s.kind === "staff" && s.scope !== "events" ? s : null;
 }
 
 export async function startStaffSession(user: { id: string; role: string; name: string }) {

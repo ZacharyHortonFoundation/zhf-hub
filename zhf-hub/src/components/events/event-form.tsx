@@ -10,13 +10,100 @@ export function EventForm({
   campaigns,
   action,
   submitLabel,
+  team: teamDefault = false,
 }: {
   event?: Event | null;
   campaigns: { id: string; name: string; active: boolean }[];
   action: (fd: FormData) => Promise<void>;
   submitLabel: string;
+  /** New team-only event (staff calendar): the short form without registration settings. */
+  team?: boolean;
 }) {
   const e = event;
+  const team = e ? e.visibility === "TEAM" : teamDefault;
+  const visibilityField = (
+    <Field label="Visibility">
+      <Select name="visibility" defaultValue={e?.visibility ?? (team ? "TEAM" : "PUBLIC")}>
+        <option value="PUBLIC">Public — on the website when published</option>
+        <option value="TEAM">Team only — staff calendar, never on the website</option>
+      </Select>
+    </Field>
+  );
+  const statusField = (
+    <Field label="Status">
+      <Select name="status" defaultValue={e?.status ?? (team ? "PUBLISHED" : "DRAFT")}>
+        <option value="DRAFT">{team ? "Draft — not on the calendar yet" : "Draft — hidden from the website"}</option>
+        <option value="PUBLISHED">{team ? "Confirmed — on the team calendar" : "Published — live on the website"}</option>
+        <option value="CANCELED">Canceled</option>
+      </Select>
+    </Field>
+  );
+  const whenWhere = (
+    <Card>
+      <CardHeader title="When & where" />
+      <CardBody className="grid gap-4 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <Checkbox
+            name="allDay"
+            defaultChecked={e?.allDay ?? team}
+            label="All day (no set time)"
+            description="Only the dates are shown. Any time can be left in the fields below."
+          />
+        </div>
+        <Field label="Starts" required>
+          <Input type="datetime-local" name="startAt" defaultValue={toLocalInput(e?.startAt)} required />
+        </Field>
+        <Field label="Ends" hint={team ? "For several days, pick the last day." : undefined}>
+          <Input type="datetime-local" name="endAt" defaultValue={toLocalInput(e?.endAt)} />
+        </Field>
+        <Field label="Venue name">
+          <Input name="venueName" defaultValue={e?.venueName ?? ""} placeholder="e.g. Bethany Church" />
+        </Field>
+        <Field label="City">
+          <Input name="city" defaultValue={e?.city ?? ""} placeholder="Fresno" />
+        </Field>
+        <Field label="Street address" className="sm:col-span-2">
+          <Input name="address" defaultValue={e?.address ?? ""} placeholder="9161 N. Maple Ave." />
+        </Field>
+      </CardBody>
+    </Card>
+  );
+
+  if (team) {
+    return (
+      <form action={action} className="space-y-6">
+        {e ? <input type="hidden" name="id" value={e.id} /> : null}
+        <Card>
+          <CardHeader title="Team event" description="For the staff calendar only (booths, fairs, meetings). Never shown on the public website." />
+          <CardBody className="grid gap-4 sm:grid-cols-2">
+            <Field label="Title" required className="sm:col-span-2">
+              <Input name="title" defaultValue={e?.title} required placeholder="e.g. Clovis West Wellness Fair" />
+            </Field>
+            <Field label="Notes" className="sm:col-span-2" hint="Setup times, who's going, what to bring…">
+              <Textarea name="description" defaultValue={e?.description ?? ""} rows={4} />
+            </Field>
+            <Field label="Category">
+              <Select name="category" defaultValue={e?.category ?? "Outreach"}>
+                {EVENT_CATEGORIES.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </Select>
+            </Field>
+            {statusField}
+            {visibilityField}
+            <Field label="Event website" hint="Optional — the host's page.">
+              <Input name="externalUrl" type="url" defaultValue={e?.externalUrl ?? ""} placeholder="https://…" />
+            </Field>
+          </CardBody>
+        </Card>
+        {whenWhere}
+        <div className="flex justify-end">
+          <SubmitButton pendingText="Saving…">{submitLabel}</SubmitButton>
+        </div>
+      </form>
+    );
+  }
+
   return (
     <form action={action} className="space-y-6">
       {e ? <input type="hidden" name="id" value={e.id} /> : null}
@@ -42,6 +129,9 @@ export function EventForm({
           <Field label="Image URL" hint="A flyer or photo (landscape works best)." className="sm:col-span-2">
             <Input name="imageUrl" type="url" defaultValue={e?.imageUrl ?? ""} placeholder="https://…" />
           </Field>
+          <Field label="Event website" hint="Optional — e.g. the host's page when ZHF is a guest or vendor." className="sm:col-span-2">
+            <Input name="externalUrl" type="url" defaultValue={e?.externalUrl ?? ""} placeholder="https://…" />
+          </Field>
           <Field label="Category">
             <Select name="category" defaultValue={e?.category ?? "Community"}>
               {EVENT_CATEGORIES.map((c) => (
@@ -49,36 +139,12 @@ export function EventForm({
               ))}
             </Select>
           </Field>
-          <Field label="Status">
-            <Select name="status" defaultValue={e?.status ?? "DRAFT"}>
-              <option value="DRAFT">Draft — hidden from the website</option>
-              <option value="PUBLISHED">Published — live on the website</option>
-              <option value="CANCELED">Canceled</option>
-            </Select>
-          </Field>
+          {statusField}
+          {visibilityField}
         </CardBody>
       </Card>
 
-      <Card>
-        <CardHeader title="When & where" />
-        <CardBody className="grid gap-4 sm:grid-cols-2">
-          <Field label="Starts" required>
-            <Input type="datetime-local" name="startAt" defaultValue={toLocalInput(e?.startAt)} required />
-          </Field>
-          <Field label="Ends">
-            <Input type="datetime-local" name="endAt" defaultValue={toLocalInput(e?.endAt)} />
-          </Field>
-          <Field label="Venue name">
-            <Input name="venueName" defaultValue={e?.venueName ?? ""} placeholder="e.g. Bethany Church" />
-          </Field>
-          <Field label="City">
-            <Input name="city" defaultValue={e?.city ?? ""} placeholder="Fresno" />
-          </Field>
-          <Field label="Street address" className="sm:col-span-2">
-            <Input name="address" defaultValue={e?.address ?? ""} placeholder="9161 N. Maple Ave." />
-          </Field>
-        </CardBody>
-      </Card>
+      {whenWhere}
 
       <Card>
         <CardHeader title="Registration" />

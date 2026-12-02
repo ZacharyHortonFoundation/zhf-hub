@@ -14,7 +14,7 @@ export type ScanResult = {
 
 /** Check an attendee in by the code printed on / encoded in their ticket QR. */
 export async function checkInByCode(eventId: string, rawCode: string): Promise<ScanResult> {
-  await requireStaff();
+  await requireStaff(undefined, { events: true });
   // Accept a bare code or anything that ends in one (e.g. a URL)
   const code = rawCode.trim().toUpperCase().split(/[/?=#\s]/).filter(Boolean).pop() ?? "";
   if (!code) return { status: "not_found" };
@@ -32,7 +32,7 @@ export async function checkInByCode(eventId: string, rawCode: string): Promise<S
 }
 
 export async function undoCheckIn(attendeeId: string) {
-  await requireStaff();
+  await requireStaff(undefined, { events: true });
   await db.attendee.update({ where: { id: attendeeId }, data: { checkedInAt: null } });
   return { ok: true };
 }

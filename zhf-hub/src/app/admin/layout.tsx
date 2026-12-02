@@ -17,7 +17,9 @@ async function logout() {
 }
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const staff = await requireStaff();
+  // The layout is only the frame; each page checks access itself (events-only people reach just
+  // the event and check-in pages — middleware and requireStaff enforce that).
+  const staff = await requireStaff(undefined, { events: true });
   const [applications, hours] = await Promise.all([
     db.volunteerApplication.count({ where: { status: "PENDING" } }),
     db.volunteerHour.count({ where: { status: "PENDING" } }),
@@ -29,7 +31,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       {/* Inside the Drive's "Impact Hub" tab the Drive's menu is used: hide ours before it is drawn. */}
       <script dangerouslySetInnerHTML={{ __html: EMBED_HIDE_MENU_SCRIPT }} />
       <div data-admin-sidebar className="contents">
-        <AdminSidebar user={{ name: staff.name, role: staff.role }} counts={{ applications, hours }} logoutAction={logout} />
+        <AdminSidebar user={{ name: staff.name, role: staff.role, eventsOnly: staff.scope === "events" }} counts={{ applications, hours }} logoutAction={logout} />
       </div>
       <Suspense>
         <EmbedBridge origins={driveOrigins()} />

@@ -3,7 +3,7 @@ import { ArrowRight, CalendarDays, HandHeart, Heart, MapPin, ShieldCheck, Users 
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { LinkButton, Progress } from "@/components/ui";
-import { fmtDate, money, pct } from "@/lib/utils";
+import { fmtDate, fmtEventTime, money, pct } from "@/lib/utils";
 import { format } from "date-fns";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export default async function HomePage() {
   const settings = await getSettings();
   const [events, campaign, shifts] = await Promise.all([
     db.event.findMany({
-      where: { status: "PUBLISHED", startAt: { gte: now } },
+      where: { status: "PUBLISHED", visibility: "PUBLIC", startAt: { gte: now } },
       orderBy: { startAt: "asc" },
       take: 3,
     }),
@@ -123,7 +123,7 @@ export default async function HomePage() {
               <div className="p-5">
                 <p className="font-semibold text-slate-900 group-hover:text-brand-700">{e.title}</p>
                 <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500">
-                  <MapPin className="size-3.5" /> {e.venueName ?? e.city} · {format(e.startAt, "EEE h:mm a")}
+                  <MapPin className="size-3.5" /> {e.venueName ?? e.city} · {e.allDay ? `${format(e.startAt, "EEE")} · ${fmtEventTime(e)}` : format(e.startAt, "EEE h:mm a")}
                 </p>
               </div>
             </Link>

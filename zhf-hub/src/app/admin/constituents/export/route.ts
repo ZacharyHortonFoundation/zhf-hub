@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
-import { getStaff } from "@/lib/auth";
+import { getFullStaff } from "@/lib/auth";
 import { buildContactWhere } from "@/lib/queries";
 import { toCsv } from "@/lib/utils";
 
 export async function GET(req: NextRequest) {
-  if (!(await getStaff())) return new NextResponse("Unauthorized", { status: 401 });
+  if (!(await getFullStaff())) return new NextResponse("Unauthorized", { status: 401 });
   const sp = Object.fromEntries(req.nextUrl.searchParams.entries());
   const rows = await db.contact.findMany({ where: buildContactWhere(sp), orderBy: [{ lastName: "asc" }], include: { tags: true } });
   const csv = toCsv(

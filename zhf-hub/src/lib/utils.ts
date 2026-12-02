@@ -78,6 +78,31 @@ export function fmtRange(start: Date | string, end?: Date | string | null) {
   return `${format(s, "MMM d, h:mm a")} – ${format(e, "MMM d, yyyy, h:mm a")}`;
 }
 
+type EventTiming = { startAt: Date | string; endAt?: Date | string | null; allDay?: boolean | null };
+
+/**
+ * An event's date (and time unless it's an all-day event):
+ * "Sat, Nov 21, 2026 · 11:00 AM – 2:00 PM", "Sat, Nov 21, 2026", "Sep 26 – 27, 2026", "Jun 28 – Jul 4, 2026".
+ */
+export function fmtEventWhen(e: EventTiming) {
+  if (!e.allDay) return fmtRange(e.startAt, e.endAt);
+  const s = new Date(e.startAt);
+  const end = e.endAt ? new Date(e.endAt) : null;
+  if (!end || isSameDay(s, end)) return format(s, "EEE, MMM d, yyyy");
+  if (format(s, "yyyy-MM") === format(end, "yyyy-MM")) return `${format(s, "MMM d")} – ${format(end, "d, yyyy")}`;
+  if (format(s, "yyyy") === format(end, "yyyy")) return `${format(s, "MMM d")} – ${format(end, "MMM d, yyyy")}`;
+  return `${format(s, "MMM d, yyyy")} – ${format(end, "MMM d, yyyy")}`;
+}
+
+/** Just the time part for event tiles: "6:00 PM – 7:30 PM", "All day", or "All day · through Sep 27". */
+export function fmtEventTime(e: EventTiming) {
+  const s = new Date(e.startAt);
+  const end = e.endAt ? new Date(e.endAt) : null;
+  if (e.allDay) return end && !isSameDay(s, end) ? `All day · through ${format(end, "MMM d")}` : "All day";
+  if (!end) return format(s, "h:mm a");
+  return isSameDay(s, end) ? `${format(s, "h:mm a")} – ${format(end, "h:mm a")}` : `${format(s, "h:mm a")} – ${format(end, "MMM d, h:mm a")}`;
+}
+
 export function hoursBetween(start: Date, end: Date) {
   return Math.round(((end.getTime() - start.getTime()) / 36e5) * 100) / 100;
 }
