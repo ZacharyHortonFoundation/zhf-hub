@@ -33,7 +33,14 @@ $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
 
 function Invoke-Masked([string]$label, [scriptblock]$cmd) {
   Write-Host "`n== $label" -ForegroundColor Cyan
-  & $cmd 2>&1 | ForEach-Object { Write-Host (("$_" -replace [regex]::Escape($plain), "<password>") -replace [regex]::Escape($pw), "<password>") }
+  # Tools print notices on stderr; in Windows PowerShell 5.1 that must not count as a failure -
+  # only the exit code decides.
+  $saved = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  try {
+    & $cmd 2>&1 | ForEach-Object { Write-Host (("$_" -replace [regex]::Escape($plain), "<password>") -replace [regex]::Escape($pw), "<password>") }
+  }
+  finally { $ErrorActionPreference = $saved }
   if ($LASTEXITCODE -ne 0) { throw "$label stopped - see the messages above." }
 }
 
