@@ -1,6 +1,7 @@
 import type { Opportunity, Program, Skill } from "@prisma/client";
 import { Card, CardBody, CardHeader, Checkbox, Field, Input, Select, Textarea } from "@/components/ui";
 import { SubmitButton } from "@/components/client-ui";
+import { ImageUpload } from "@/components/admin/image-upload";
 import { saveOpportunity } from "@/app/admin/volunteers/actions";
 import { toLocalInput } from "@/lib/utils";
 
@@ -55,8 +56,8 @@ export function OpportunityForm({
               <option value="CANCELED">Canceled</option>
             </Select>
           </Field>
-          <Field label="Image URL" hint="Optional flyer or photo.">
-            <Input name="imageUrl" defaultValue={opp?.imageUrl ?? ""} placeholder="https://…" />
+          <Field label="Picture" className="sm:col-span-2">
+            <ImageUpload name="imageUrl" defaultValue={opp?.imageUrl} hint="Optional flyer or photo." />
           </Field>
         </CardBody>
       </Card>

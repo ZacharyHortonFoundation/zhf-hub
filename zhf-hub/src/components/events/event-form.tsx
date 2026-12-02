@@ -1,6 +1,7 @@
 import type { Event } from "@prisma/client";
 import { Card, CardBody, CardHeader, Checkbox, Field, Input, Select, Textarea } from "@/components/ui";
 import { SubmitButton } from "@/components/client-ui";
+import { ImageUpload } from "@/components/admin/image-upload";
 import { EVENT_CATEGORIES } from "@/lib/constants";
 import { toLocalInput } from "@/lib/utils";
 
@@ -126,8 +127,8 @@ export function EventForm({
           <Field label="Description" className="sm:col-span-2" hint="Line breaks are kept. Include schedule, what to bring, parking, etc.">
             <Textarea name="description" defaultValue={e?.description ?? ""} rows={8} />
           </Field>
-          <Field label="Image URL" hint="A flyer or photo (landscape works best)." className="sm:col-span-2">
-            <Input name="imageUrl" type="url" defaultValue={e?.imageUrl ?? ""} placeholder="https://…" />
+          <Field label="Picture" className="sm:col-span-2">
+            <ImageUpload name="imageUrl" defaultValue={e?.imageUrl} hint="A flyer or photo — landscape works best." />
           </Field>
           <Field label="Event website" hint="Optional — e.g. the host's page when ZHF is a guest or vendor." className="sm:col-span-2">
             <Input name="externalUrl" type="url" defaultValue={e?.externalUrl ?? ""} placeholder="https://…" />

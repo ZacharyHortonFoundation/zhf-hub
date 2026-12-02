@@ -229,6 +229,21 @@ model RecurringPlan {
 
 // ─── Events ───────────────────────────────────────────────────────
 
+/// Pictures uploaded in the staff console (event and opportunity images). Kept in the database so no
+/// separate file service is needed; served at /media/<id> with long-lived caching. Resized in the
+/// browser before upload (max 1920 px), so each is typically a few hundred KB.
+model MediaFile {
+  id          String   @id @default(cuid())
+  filename    String?
+  contentType String
+  size        Int
+  width       Int?
+  height      Int?
+  data        Bytes
+  uploadedBy  String? // staff user id
+  createdAt   DateTime @default(now())
+}
+
 model Event {
   id                   String    @id @default(cuid())
   legacyId             String?   @unique

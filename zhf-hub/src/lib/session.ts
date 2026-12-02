@@ -12,7 +12,7 @@ export type StaffSession = { kind: "staff"; userId: string; role: string; name: 
 
 /** Screens an events-only session may open. Everything else redirects to the events list. */
 export function eventsScopeAllows(pathname: string) {
-  return /^\/admin\/(events|check-in)(\/|$)/.test(pathname);
+  return /^\/admin\/(events|check-in|api\/media)(\/|$)/.test(pathname);
 }
 export type VolunteerSession = { kind: "volunteer"; contactId: string; name: string };
 
